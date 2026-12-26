@@ -1,0 +1,29 @@
+import {type Request,type Response,type NextFunction } from "express"
+import z from "zod"
+export const BodyValidator=(schema:any)=>{
+    return async (req:Request,res:Response,next:NextFunction)=>{
+        try{
+        const data=req.body 
+        if(!data)
+        {
+            next({code:422,message:"Data not set"})
+        }
+        else{
+            const response= await schema.parseAsync(data)
+            next()
+        }
+    }
+    catch(exception)
+    {
+        let errorBag: Record<string,string>={}
+        if(exception instanceof z.ZodError)
+        {
+            exception.issues.map((error)=>{
+                const key =error.path[0] as string
+                errorBag[key]=error.message
+            })
+        }
+        next({detail:errorBag,code:400,message:"Validation Failed"})
+    }
+}
+}
